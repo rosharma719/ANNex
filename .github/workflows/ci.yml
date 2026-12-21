@@ -6,6 +6,19 @@ on:
   pull_request:
     branches: [master]
 
+# One run per branch / PR. A new push supersedes the previous run and cancels
+# it, so obsolete jobs stop competing for runners — hosted macOS arm64 capacity
+# in particular, where a queued job can wait 15 minutes and then be dropped
+# without executing a step.
+#
+# `github.ref` is the PR's merge ref on pull_request and the branch on push, so
+# PR runs and master runs never share a group. Pushes to master are exempt from
+# cancellation: every commit that lands keeps a complete, independent CI result,
+# which matters for bisecting and for release confidence.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -84,12 +97,20 @@ jobs:
   # doesn't slip in unnoticed. Actual perf runs happen locally / on
   # dedicated hardware — GitHub runners aren't stable enough for
   # microsecond-scale timing.
+  #
+  # Linux only: hosted macOS arm64 runners are capacity-constrained and
+  # regularly fail to be acquired at all ("The job was not acquired by Runner
+  # of type hosted"), which turns the whole run red without executing a step.
+  # The macOS leg here was near-redundant anyway — `Build & test / macos-latest`
+  # already compiles the workspace on arm64, leaving only the criterion bench
+  # targets, which are platform-independent. Scarce macOS capacity is spent on
+  # the job that actually runs tests.
   bench-compile:
     name: Bench compile / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

@@ -84,12 +84,20 @@ jobs:
   # doesn't slip in unnoticed. Actual perf runs happen locally / on
   # dedicated hardware — GitHub runners aren't stable enough for
   # microsecond-scale timing.
+  #
+  # Linux only: hosted macOS arm64 runners are capacity-constrained and
+  # regularly fail to be acquired at all ("The job was not acquired by Runner
+  # of type hosted"), which turns the whole run red without executing a step.
+  # The macOS leg here was near-redundant anyway — `Build & test / macos-latest`
+  # already compiles the workspace on arm64, leaving only the criterion bench
+  # targets, which are platform-independent. Scarce macOS capacity is spent on
+  # the job that actually runs tests.
   bench-compile:
     name: Bench compile / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

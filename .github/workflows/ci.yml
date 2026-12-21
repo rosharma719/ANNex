@@ -24,13 +24,21 @@ env:
 
 jobs:
   # Exercise x86_64 and aarch64 kernel dispatch.
+  #
+  # Both legs are Linux. The aarch64 leg used to run on macos-latest, but
+  # hosted macOS arm64 runners are capacity-constrained: jobs regularly sit
+  # queued for 15 minutes and are then cancelled without executing a step
+  # ("The job was not acquired by Runner of type hosted"), turning master red
+  # for infrastructure reasons. ubuntu-24.04-arm gives the same aarch64
+  # kernel-dispatch coverage from the far more available Linux arm64 pool.
+  # macOS wheel builds remain in release.yml.
   check:
     name: Build & test / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@v4
 
@@ -50,9 +58,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-
+            ${{ runner.os }}-${{ runner.arch }}-cargo-
 
       - name: rustfmt
         run: cargo fmt --all -- --check
@@ -101,10 +109,9 @@ jobs:
   # Linux only: hosted macOS arm64 runners are capacity-constrained and
   # regularly fail to be acquired at all ("The job was not acquired by Runner
   # of type hosted"), which turns the whole run red without executing a step.
-  # The macOS leg here was near-redundant anyway — `Build & test / macos-latest`
-  # already compiles the workspace on arm64, leaving only the criterion bench
-  # targets, which are platform-independent. Scarce macOS capacity is spent on
-  # the job that actually runs tests.
+  # The macOS leg here was near-redundant anyway — `Build & test` already
+  # compiles the workspace on aarch64 (ubuntu-24.04-arm), leaving only the
+  # criterion bench targets, which are platform-independent.
   bench-compile:
     name: Bench compile / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

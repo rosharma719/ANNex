@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Bounded multivector serving with separate query, ingest and maintenance worker
+  pools, global admission limits, overload responses and runtime timing counters.
+  Server graph linking stays inside the maintenance pool; library callers can
+  select an explicit linking thread limit.
 - Offline counterfactual physical-plan evaluation against the HTTP service, with
   frozen initial planner decisions, durable per-query observations, replayable
   Pareto/regret reports, failure accounting and snapshot checks.

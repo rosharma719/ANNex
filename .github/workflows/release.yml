@@ -124,7 +124,7 @@ jobs:
           - os: ubuntu-latest
             target: aarch64
             manylinux: auto
-          - os: macos-14
+          - os: macos-latest
             target: universal2
             manylinux: ''
           - os: windows-latest

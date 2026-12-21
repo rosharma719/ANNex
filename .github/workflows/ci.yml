@@ -6,6 +6,19 @@ on:
   pull_request:
     branches: [master]
 
+# One run per branch / PR. A new push supersedes the previous run and cancels
+# it, so obsolete jobs stop competing for runners — hosted macOS arm64 capacity
+# in particular, where a queued job can wait 15 minutes and then be dropped
+# without executing a step.
+#
+# `github.ref` is the PR's merge ref on pull_request and the branch on push, so
+# PR runs and master runs never share a group. Pushes to master are exempt from
+# cancellation: every commit that lands keeps a complete, independent CI result,
+# which matters for bisecting and for release confidence.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
 env:
   CARGO_TERM_COLOR: always
 
